@@ -140,7 +140,8 @@ echo "Filestore backup completed at $(date)"
                                     "volumeMounts": [
                                         {
                                             "name": "filestore",
-                                            "mountPath": "/var/lib/odoo/filestore",
+                                            # The volume holds all of /var/lib/odoo, as in the Odoo pod
+                                            "mountPath": "/var/lib/odoo",
                                             "readOnly": True
                                         }
                                     ],
@@ -175,7 +176,9 @@ echo "Filestore backup completed at $(date)"
         batch_api.create_namespaced_cron_job(namespace=namespace, body=cronjob)
     except ApiException as e:
         if e.status == 409:  # Already exists
-            batch_api.patch_namespaced_cron_job(
+            # Replace, not patch: a patch merges volumeMounts by mountPath and
+            # would keep a mount that is no longer wanted.
+            batch_api.replace_namespaced_cron_job(
                 name=resource_name,
                 namespace=namespace,
                 body=cronjob
